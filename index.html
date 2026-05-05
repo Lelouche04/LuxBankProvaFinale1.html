@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuxBank — Private Banking</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E2C97E;
+    --gold-dark: #9A7A32;
+    --dark: #0A0A0C;
+    --dark2: #111114;
+    --dark3: #18181C;
+    --dark4: #222228;
+    --dark5: #2A2A32;
+    --text: #F0EDE6;
+    --muted: #8A8A96;
+    --muted2: #6A6A76;
+    --green: #2ECC71;
+    --red: #E74C3C;
+    --border: rgba(201,168,76,0.2);
+    --border2: rgba(201,168,76,0.08);
+  }
+  html, body { height: 100%; background: var(--dark); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; }
+  h1, h2, h3, .serif { font-family: 'Cormorant Garamond', serif; }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width: 220px; background: var(--dark2); border-right: 1px solid var(--border2); display: flex; flex-direction: column; flex-shrink: 0; }
+  .logo { padding: 28px 24px 24px; border-bottom: 1px solid var(--border2); }
+  .logo-name { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; color: var(--gold); letter-spacing: 2px; }
+  .logo-sub { font-size: 10px; color: var(--muted2); letter-spacing: 4px; text-transform: uppercase; margin-top: 2px; }
+  .nav { flex: 1; padding: 16px 0; overflow-y: auto; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 24px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 400; transition: all 0.2s; border-left: 2px solid transparent; }
+  .nav-item:hover { color: var(--text); background: var(--border2); }
+  .nav-item.active { color: var(--gold); border-left-color: var(--gold); background: rgba(201,168,76,0.06); }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+  .nav-badge { background: var(--gold); color: var(--dark); font-size: 9px; font-weight: 500; padding: 1px 5px; border-radius: 10px; margin-left: auto; }
+  .sidebar-footer { padding: 16px 24px; border-top: 1px solid var(--border2); }
+  .user-card { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--gold-dark), var(--gold)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: var(--dark); font-family: 'Cormorant Garamond', serif; flex-shrink: 0; }
+  .user-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .user-tier { font-size: 10px; color: var(--gold); letter-spacing: 1px; }
+
+  /* ── MAIN ── */
+  .main { flex: 1; overflow-y: auto; overflow-x: hidden; background: var(--dark3); }
+  .page { display: none; padding: 32px; min-height: 100%; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: var(--text); letter-spacing: 0.5px; }
+  .page-subtitle { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+  .header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .greeting { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--muted); }
+
+  /* ── GRIDS ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+
+  /* ── CARDS ── */
+  .card { background: var(--dark4); border: 1px solid var(--border2); border-radius: 12px; padding: 20px; }
+  .card-sm { padding: 16px; }
+  .gold-card { background: linear-gradient(135deg, #1A1508, #2A2010); border-color: var(--gold-dark); }
+  .gold-label { font-size: 11px; color: var(--gold-dark); letter-spacing: 2px; text-transform: uppercase; }
+  .gold-value { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 300; color: var(--gold-light); letter-spacing: 1px; margin: 8px 0; }
+
+  /* ── STATS ── */
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .stat-value { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 300; color: var(--text); letter-spacing: 0.5px; }
+  .stat-change { font-size: 11px; margin-top: 4px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ── SECTION TITLE ── */
+  .section-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 400; color: var(--text); margin-bottom: 14px; letter-spacing: 0.5px; }
+
+  /* ── TRANSACTIONS ── */
+  .tx-list { display: flex; flex-direction: column; gap: 1px; background: var(--border2); border-radius: 8px; overflow: hidden; }
+  .tx-item { display: flex; align-items: center; gap: 14px; padding: 13px 16px; background: var(--dark4); cursor: pointer; transition: background 0.15s; }
+  .tx-item:hover { background: var(--dark5); }
+  .tx-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--dark5); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .tx-info { flex: 1; }
+  .tx-name { font-size: 13px; font-weight: 400; color: var(--text); }
+  .tx-date { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tx-amount { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 400; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border2); margin: 20px 0; }
+
+  /* ── BUTTONS ── */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; font-weight: 400; border: none; text-decoration: none; }
+  .btn-gold { background: var(--gold); color: var(--dark); font-weight: 500; }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--border); padding: 9px 20px; }
+  .btn-outline:hover { background: rgba(201,168,76,0.08); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border2); padding: 9px 20px; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border); }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; background: var(--dark5); border: 1px solid var(--border2); border-radius: 8px; padding: 11px 14px; color: var(--text); font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; transition: border 0.2s; }
+  .form-input:focus { border-color: var(--gold-dark); }
+  .form-input::placeholder { color: var(--muted2); }
+  select.form-input { appearance: none; -webkit-appearance: none; }
+
+  /* ── CREDIT CARDS ── */
+  .credit-card { background: linear-gradient(135deg, #1C1A0E, #2E2A12, #1A1808); border: 1px solid var(--gold-dark); border-radius: 16px; padding: 24px; position: relative; overflow: hidden; height: 180px; display: flex; flex-direction: column; justify-content: space-between; }
+  .cc-pattern { position: absolute; right: -20px; top: -20px; width: 160px; height: 160px; border-radius: 50%; border: 1px solid rgba(201,168,76,0.1); pointer-events: none; }
+  .cc-pattern2 { position: absolute; right: 20px; top: 20px; width: 100px; height: 100px; border-radius: 50%; border: 1px solid rgba(201,168,76,0.07); pointer-events: none; }
+  .cc-type { font-size: 10px; letter-spacing: 3px; color: var(--gold-dark); text-transform: uppercase; }
+  .cc-number { font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--gold-light); letter-spacing: 3px; margin-top: auto; }
+  .cc-row { display: flex; justify-content: space-between; align-items: flex-end; }
+  .cc-holder { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .cc-holder-name { font-size: 13px; color: var(--text); margin-top: 2px; }
+  .cc-exp { text-align: right; }
+  .chip { width: 32px; height: 24px; background: linear-gradient(135deg, var(--gold-dark), var(--gold)); border-radius: 4px; margin-bottom: 12px; }
+
+  /* ── TAGS ── */
+  .tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; letter-spacing: 0.5px; }
+  .tag-gold { background: rgba(201,168,76,0.12); color: var(--gold); border: 1px solid rgba(201,168,76,0.2); }
+  .tag-green { background: rgba(46,204,113,0.1); color: var(--green); border: 1px solid rgba(46,204,113,0.2); }
+  .tag-red { background: rgba(231,76,60,0.1); color: var(--red); border: 1px solid rgba(231,76,60,0.2); }
+
+  /* ── PROGRESS ── */
+  .progress-bar { height: 4px; background: var(--dark5); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold-dark), var(--gold)); border-radius: 2px; transition: width 0.6s; }
+
+  /* ── SLIDER ── */
+  .slider-container { margin: 16px 0; }
+  .slider { width: 100%; accent-color: var(--gold); height: 4px; }
+
+  /* ── RESULT BOX ── */
+  .result-box { background: var(--dark5); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 16px; }
+  .big-number { font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 300; color: var(--gold-light); }
+
+  /* ── CHAT ── */
+  .chat-messages { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; max-height: 280px; overflow-y: auto; padding-right: 4px; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg-bubble { padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; max-width: 80%; }
+  .msg-bot .msg-bubble { background: var(--dark5); border: 1px solid var(--border2); color: var(--text); }
+  .msg-user { flex-direction: row-reverse; }
+  .msg-user .msg-bubble { background: rgba(201,168,76,0.12); border: 1px solid rgba(201,168,76,0.2); color: var(--text); }
+  .msg-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; flex-shrink: 0; }
+  .chat-input-row { display: flex; gap: 8px; }
+
+  /* ── MINI CHART ── */
+  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin-top: 12px; }
+  .bar { border-radius: 2px 2px 0 0; background: rgba(201,168,76,0.3); flex: 1; transition: background 0.2s; }
+  .bar:hover, .bar.active { background: var(--gold); }
+
+  /* ── INVEST ROWS ── */
+  .invest-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border2); }
+  .invest-row:last-child { border: none; }
+  .invest-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .invest-name { flex: 1; font-size: 13px; color: var(--text); }
+  .invest-val { font-family: 'Cormorant Garamond', serif; font-size: 15px; color: var(--text); text-align: right; }
+  .invest-change { font-size: 11px; text-align: right; }
+
+  /* ── NOTIFICATION ── */
+  .notif { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--dark5); border-radius: 8px; border-left: 2px solid var(--gold); margin-bottom: 8px; }
+
+  /* ── PRODUCT BOX ── */
+  .product-box { padding: 14px; background: var(--dark5); border-radius: 8px; border: 1px solid var(--border2); margin-bottom: 10px; }
+  .product-box-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .product-box-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .product-box-desc { font-size: 12px; color: var(--muted); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ═══════ SIDEBAR ═══════ -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-name">LUXBANK</div>
+      <div class="logo-sub">Private Banking</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('dashboard', this)">
+        <span class="nav-icon">◈</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('bonifici', this)">
+        <span class="nav-icon">→</span> Bonifici
+      </div>
+      <div class="nav-item" onclick="showPage('carte', this)">
+        <span class="nav-icon">▭</span> Le mie carte
+      </div>
+      <div class="nav-item" onclick="showPage('investimenti', this)">
+        <span class="nav-icon">◬</span> Investimenti
+      </div>
+      <div class="nav-item" onclick="showPage('mutui', this)">
+        <span class="nav-icon">⌂</span> Mutui &amp; Prestiti
+      </div>
+      <div class="nav-item" onclick="showPage('supporto', this)">
+        <span class="nav-icon">◎</span> Supporto
+        <span class="nav-badge">2</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar">MR</div>
+        <div>
+          <div class="user-name">Marco Rossi</div>
+          <div class="user-tier">PRIVATE ✦</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ MAIN ═══════ -->
+  <div class="main">
+
+    <!-- ─── DASHBOARD ─── -->
+    <div class="page active" id="page-dashboard">
+      <div class="header-bar">
+        <div>
+          <div class="greeting">Benvenuto, Marco</div>
+          <div class="page-subtitle">Martedì, 5 Maggio 2026 · Mercati aperti</div>
+        </div>
+        <span class="tag tag-green">● Tutti i sistemi operativi</span>
+      </div>
+
+      <div class="grid4">
+        <div class="card gold-card">
+          <div class="gold-label">Saldo totale</div>
+          <div class="gold-value">€ 127.840</div>
+          <span class="tag tag-green">+2.4% questo mese</span>
+        </div>
+        <div class="card card-sm">
+          <div class="stat-label">Conto corrente</div>
+          <div class="stat-value">€ 18.340</div>
+          <div class="stat-change pos">+€ 420 oggi</div>
+        </div>
+        <div class="card card-sm">
+          <div class="stat-label">Investimenti</div>
+          <div class="stat-value">€ 89.200</div>
+          <div class="stat-change pos">+3.1% (30gg)</div>
+        </div>
+        <div class="card card-sm">
+          <div class="stat-label">Risparmio</div>
+          <div class="stat-value">€ 20.300</div>
+          <div class="stat-change pos">Tasso 3.8% APY</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <!-- Transazioni -->
+        <div class="card">
+          <div class="section-title">Ultime transazioni</div>
+          <div class="tx-list">
+            <div class="tx-item">
+              <div class="tx-icon">✈</div>
+              <div class="tx-info"><div class="tx-name">Alitalia — Volo Roma-NY</div><div class="tx-date">Oggi, 09:14</div></div>
+              <div class="tx-amount neg">−€ 1.240</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">🏪</div>
+              <div class="tx-info"><div class="tx-name">Esselunga</div><div class="tx-date">Ieri, 19:30</div></div>
+              <div class="tx-amount neg">−€ 87</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">📈</div>
+              <div class="tx-info"><div class="tx-name">Dividendo Apple Inc.</div><div class="tx-date">3 Mag 2026</div></div>
+              <div class="tx-amount pos">+€ 312</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">🏠</div>
+              <div class="tx-info"><div class="tx-name">Affitto — Via Roma 12</div><div class="tx-date">1 Mag 2026</div></div>
+              <div class="tx-amount neg">−€ 1.500</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">💼</div>
+              <div class="tx-info"><div class="tx-name">Stipendio netto</div><div class="tx-date">30 Apr 2026</div></div>
+              <div class="tx-amount pos">+€ 4.200</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafico + Obiettivo -->
+        <div class="card">
+          <div class="section-title">Andamento saldo (7 giorni)</div>
+          <div class="mini-chart">
+            <div class="bar" style="height:60%"></div>
+            <div class="bar" style="height:65%"></div>
+            <div class="bar" style="height:55%"></div>
+            <div class="bar" style="height:72%"></div>
+            <div class="bar" style="height:68%"></div>
+            <div class="bar" style="height:80%"></div>
+            <div class="bar active" style="height:90%"></div>
+          </div>
+          <div class="divider"></div>
+          <div class="section-title" style="font-size:14px;margin-bottom:10px">Obiettivo risparmio</div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+            <span>Casa al mare</span><span>€ 20.300 / € 30.000</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:67.7%"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px">67.7% — Obiettivo entro Dicembre 2026</div>
+          <div class="divider"></div>
+          <div class="notif">
+            <span>✦</span>
+            <div>
+              <div style="font-size:12px;font-weight:500;color:var(--gold);margin-bottom:2px">Promozione Private</div>
+              <div style="font-size:12px;color:var(--muted)">Tasso preferenziale 3.8% APY sul tuo conto deposito — attivo fino al 31/12</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── BONIFICI ─── -->
+    <div class="page" id="page-bonifici">
+      <div class="page-header">
+        <div class="page-title">Bonifici &amp; Pagamenti</div>
+        <div class="page-subtitle">Trasferisci denaro in modo sicuro e veloce</div>
+      </div>
+      <div class="grid2">
+        <!-- Form -->
+        <div class="card">
+          <div class="section-title">Nuovo bonifico</div>
+          <div class="form-group">
+            <label class="form-label">Beneficiario</label>
+            <input class="form-input" type="text" placeholder="Nome cognome o ragione sociale">
+          </div>
+          <div class="form-group">
+            <label class="form-label">IBAN</label>
+            <input class="form-input" type="text" placeholder="IT00 X000 0000 0000 0000 0000 000">
+          </div>
+          <div class="grid2" style="gap:10px;margin-bottom:16px">
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Importo (€)</label>
+              <input class="form-input" type="number" placeholder="0.00" id="bonif-amount" oninput="calcFee()">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Valuta</label>
+              <select class="form-input">
+                <option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Causale</label>
+            <input class="form-input" type="text" placeholder="Motivo del pagamento">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Data esecuzione</label>
+            <input class="form-input" type="date" value="2026-05-05">
+          </div>
+          <div class="result-box" style="padding:12px;margin-top:0;margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px">
+              <span>Commissione</span><span id="fee-val">€ 0.00</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text)">
+              <span>Totale addebitato</span><span id="total-val" style="color:var(--gold)">€ 0.00</span>
+            </div>
+          </div>
+          <button class="btn btn-gold" style="width:100%;justify-content:center" onclick="alert('✦ Bonifico inviato con successo!\nRiferimento: #LUX2026050501\nAccredito previsto entro 1 giorno lavorativo.')">
+            Invia bonifico →
+          </button>
+        </div>
+
+        <!-- Recenti + Rapidi -->
+        <div class="card">
+          <div class="section-title">Bonifici recenti</div>
+          <div class="tx-list">
+            <div class="tx-item">
+              <div class="tx-icon">👤</div>
+              <div class="tx-info"><div class="tx-name">Giulia Bianchi</div><div class="tx-date">IT60 X054 2811 1010 0000 0123 456 · 2 Mag</div></div>
+              <div class="tx-amount neg">−€ 500</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">🏢</div>
+              <div class="tx-info"><div class="tx-name">Studio Legale Ferri</div><div class="tx-date">IT40 A060 0032 3460 0000 0098 765 · 28 Apr</div></div>
+              <div class="tx-amount neg">−€ 1.200</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">👤</div>
+              <div class="tx-info"><div class="tx-name">Antonio Verdi</div><div class="tx-date">IT00 X000 0301 2300 0001 0000 001 · 20 Apr</div></div>
+              <div class="tx-amount neg">−€ 250</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="section-title" style="font-size:14px;margin-bottom:12px">Pagamenti rapidi</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button class="btn btn-ghost" style="justify-content:center;font-size:12px" onclick="alert('MAV/RAV — Inserisci il codice a 17 cifre')">📄 MAV / RAV</button>
+            <button class="btn btn-ghost" style="justify-content:center;font-size:12px" onclick="alert('Bollettini postali — funzione disponibile')">📋 Bollettini</button>
+            <button class="btn btn-ghost" style="justify-content:center;font-size:12px" onclick="alert('Modello F24 — Compila i campi fiscali')">🏛 Mod. F24</button>
+            <button class="btn btn-ghost" style="justify-content:center;font-size:12px" onclick="alert('SEPA Instant — Accredito in 10 secondi')">🌍 SEPA</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARTE -->
+    <div class="page" id="page-carte">
+      <div class="page-header">
+        <div class="page-title">Le mie carte</div>
+        <div class="page-subtitle">Gestisci le tue carte di credito e debito</div>
+      </div>
+
+      <div class="grid2" style="margin-bottom:20px">
+        <!-- Gold Visa -->
+        <div class="credit-card">
+          <div class="cc-pattern"></div>
+          <div class="cc-pattern2"></div>
+          <div>
+            <div class="cc-type">LuxBank Private Gold</div>
+            <div class="chip"></div>
+          </div>
+          <div class="cc-number">•••• •••• •••• 7842</div>
+          <div class="cc-row">
+            <div><div class="cc-holder">Titolare</div><div class="cc-holder-name">Marco Rossi</div></div>
+            <div class="cc-exp"><div class="cc-holder">Scad.</div><div class="cc-holder-name">09/29</div></div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold-dark);align-self:center">VISA</div>
+          </div>
+        </div>
+        <!-- Debit MC -->
+        <div class="credit-card" style="background:linear-gradient(135deg,#0C0C14,#141420);border-color:rgba(100,100,160,0.3)">
+          <div style="position:absolute;right:-20px;top:-20px;width:160px;height:160px;border-radius:50%;border:1px solid rgba(100,100,180,0.1)"></div>
+          <div>
+            <div style="font-size:10px;letter-spacing:3px;color:#6464A0;text-transform:uppercase">LuxBank Debit</div>
+            <div class="chip" style="background:linear-gradient(135deg,#4040A0,#6464C0)"></div>
+          </div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:#A0A0D0;letter-spacing:3px;margin-top:auto">•••• •••• •••• 3391</div>
+          <div class="cc-row">
+            <div><div class="cc-holder">Titolare</div><div style="font-size:13px;color:var(--text);margin-top:2px">Marco Rossi</div></div>
+            <div style="text-align:right"><div class="cc-holder">Scad.</div><div style="font-size:13px;color:var(--text);margin-top:2px">03/28</div></div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:22px;color:#6464A0;align-self:center">MC</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <!-- Dettagli Gold -->
+        <div class="card">
+          <div class="section-title">Carta Gold — Dettagli</div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border2)">
+            <span style="color:var(--muted);font-size:13px">Limite mensile</span>
+            <span style="font-family:'Cormorant Garamond',serif;font-size:15px">€ 10.000</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border2)">
+            <span style="color:var(--muted);font-size:13px">Speso questo mese</span>
+            <span style="font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--gold)">€ 3.240</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border2)">
+            <span style="color:var(--muted);font-size:13px">Disponibile</span>
+            <span style="font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--green)">€ 6.760</span>
+          </div>
+          <div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:32.4%"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;margin-bottom:16px">32.4% del limite utilizzato</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline" style="flex:1;justify-content:center;font-size:12px" onclick="alert('⛔ Carta temporaneamente bloccata.\nPuoi riattivarla in qualsiasi momento.')">⛔ Blocca carta</button>
+            <button class="btn btn-ghost" style="flex:1;justify-content:center;font-size:12px" onclick="alert('🔐 Il tuo PIN è stato inviato via SMS al numero +39 333 ***4521')">🔐 Vedi PIN</button>
+          </div>
+        </div>
+        <!-- Spese recenti -->
+        <div class="card">
+          <div class="section-title">Ultime spese Gold</div>
+          <div class="tx-list">
+            <div class="tx-item">
+              <div class="tx-icon">🍽</div>
+              <div class="tx-info"><div class="tx-name">Ristorante Da Luigi</div><div class="tx-date">Ieri · Milano</div></div>
+              <div class="tx-amount neg">−€ 184</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">⛽</div>
+              <div class="tx-info"><div class="tx-name">ENI — Carburante</div><div class="tx-date">3 Mag · Torino</div></div>
+              <div class="tx-amount neg">−€ 92</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">🛍</div>
+              <div class="tx-info"><div class="tx-name">Rinascente</div><div class="tx-date">1 Mag · Torino</div></div>
+              <div class="tx-amount neg">−€ 480</div>
+            </div>
+            <div class="tx-item">
+              <div class="tx-icon">☕</div>
+              <div class="tx-info"><div class="tx-name">Caffè Lavazza</div><div class="tx-date">30 Apr · Milano</div></div>
+              <div class="tx-amount neg">−€ 8</div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;font-size:12px" onclick="alert('Richiesta nuova carta inviata.\nRiceverai la carta entro 5 giorni lavorativi.')">+ Richiedi nuova carta</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── INVESTIMENTI ─── -->
+    <div class="page" id="page-investimenti">
+      <div class="page-header">
+        <div class="page-title">Investimenti &amp; Risparmio</div>
+        <div class="page-subtitle">Il tuo portafoglio gestito con cura</div>
+      </div>
+
+      <div class="grid3" style="margin-bottom:20px">
+        <div class="card gold-card">
+          <div class="gold-label">Portafoglio totale</div>
+          <div class="gold-value" style="font-size:28px">€ 89.200</div>
+          <span class="tag tag-green">+3.1% (30gg)</span>
+        </div>
+        <div class="card card-sm">
+          <div class="stat-label">P/L oggi</div>
+          <div class="stat-value" style="color:var(--green)">+€ 412</div>
+          <div class="stat-change pos">+0.46%</div>
+        </div>
+        <div class="card card-sm">
+          <div class="stat-label">P/L totale</div>
+          <div class="stat-value" style="color:var(--green)">+€ 12.800</div>
+          <div class="stat-change pos">+16.7% da apertura</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <!-- Allocazione -->
+        <div class="card">
+          <div class="section-title">Allocazione portafoglio</div>
+          <div class="invest-row">
+            <div class="invest-dot" style="background:#C9A84C"></div>
+            <div class="invest-name">Azioni ETF — MSCI World</div>
+            <div><div class="invest-val">€ 40.200</div><div class="invest-change pos">+4.2%</div></div>
+          </div>
+          <div class="invest-row">
+            <div class="invest-dot" style="background:#6464C0"></div>
+            <div class="invest-name">Obbligazioni BTP</div>
+            <div><div class="invest-val">€ 22.400</div><div class="invest-change pos">+1.1%</div></div>
+          </div>
+          <div class="invest-row">
+            <div class="invest-dot" style="background:#2ECC71"></div>
+            <div class="invest-name">Conto deposito 3.8%</div>
+            <div><div class="invest-val">€ 15.000</div><div class="invest-change pos">+0.3%/m</div></div>
+          </div>
+          <div class="invest-row">
+            <div class="invest-dot" style="background:#E74C3C"></div>
+            <div class="invest-name">Azioni singole</div>
+            <div><div class="invest-val">€ 8.600</div><div class="invest-change neg">−1.2%</div></div>
+          </div>
+          <div class="invest-row">
+            <div class="invest-dot" style="background:#888"></div>
+            <div class="invest-name">Liquidità</div>
+            <div><div class="invest-val">€ 3.000</div><div class="invest-change" style="color:var(--muted)">—</div></div>
+          </div>
+        </div>
+
+        <!-- Mercati live -->
+        <div class="card">
+          <div class="section-title">Mercati live</div>
+          <div class="tx-list">
+            <div class="tx-item">
+              <div style="flex:1"><div class="tx-name">FTSE MIB</div><div class="tx-date">Milano</div></div>
+              <div><div style="font-family:'Cormorant Garamond',serif;font-size:15px">38.241</div><div class="stat-change pos" style="text-align:right">+0.8%</div></div>
+            </div>
+            <div class="tx-item">
+              <div style="flex:1"><div class="tx-name">S&amp;P 500</div><div class="tx-date">New York</div></div>
+              <div><div style="font-family:'Cormorant Garamond',serif;font-size:15px">5.642</div><div class="stat-change pos" style="text-align:right">+0.4%</div></div>
+            </div>
+            <div class="tx-item">
+              <div style="flex:1"><div class="tx-name">EUR/USD</div><div class="tx-date">Forex</div></div>
+              <div><div style="font-family:'Cormorant Garamond',serif;font-size:15px">1.0821</div><div class="stat-change neg" style="text-align:right">−0.1%</div></div>
+            </div>
+            <div class="tx-item">
+              <div style="flex:1"><div class="tx-name">Oro (XAU)</div><div class="tx-date">Commodity</div></div>
+              <div><div style="font-family:'Cormorant Garamond',serif;font-size:15px">$ 2.318</div><div class="stat-change pos" style="text-align:right">+1.2%</div></div>
+            </div>
+            <div class="tx-item">
+              <div style="flex:1"><div class="tx-name">BTC/EUR</div><div class="tx-date">Crypto</div></div>
+              <div><div style="font-family:'Cormorant Garamond',serif;font-size:15px">€ 81.440</div><div class="stat-change pos" style="text-align:right">+2.3%</div></div>
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px">
+            <button class="btn btn-gold" style="flex:1;justify-content:center;font-size:12px" onclick="alert('Ordine di acquisto aperto.\nSeleziona strumento e quantità.')">Acquista</button>
+            <button class="btn btn-outline" style="flex:1;justify-content:center;font-size:12px" onclick="alert('Ordine di vendita aperto.\nSeleziona strumento e quantità.')">Vendi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── MUTUI ─── -->
+    <div class="page" id="page-mutui">
+      <div class="page-header">
+        <div class="page-title">Mutui &amp; Prestiti</div>
+        <div class="page-subtitle">Calcolatore rata e simulazione finanziaria</div>
+      </div>
+      <div class="grid2">
+        <!-- Simulatore -->
+        <div class="card">
+          <div class="section-title">Simulatore mutuo</div>
+          <div class="form-group">
+            <label class="form-label">Importo richiesto (€)</label>
+            <input class="form-input" type="number" id="m-amount" value="200000" oninput="calcMutuo()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Durata: <span id="m-anni-label">20 anni</span></label>
+            <div class="slider-container">
+              <input type="range" class="slider" id="m-anni" min="5" max="30" value="20" step="1" oninput="updAnni(); calcMutuo()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tasso fisso: <span id="m-tasso-label">3.50%</span></label>
+            <div class="slider-container">
+              <input type="range" class="slider" id="m-tasso" min="1" max="7" step="0.1" value="3.5" oninput="updTasso(); calcMutuo()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipo mutuo</label>
+            <select class="form-input" onchange="calcMutuo()">
+              <option>Tasso Fisso</option>
+              <option>Tasso Variabile</option>
+              <option>Tasso Misto</option>
+            </select>
+          </div>
+          <div class="result-box">
+            <div style="color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Rata mensile stimata</div>
+            <div class="big-number" id="m-rata">€ 1.160</div>
+            <div class="divider" style="margin:12px 0"></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px">
+              <span>Totale interessi</span><span id="m-interests" style="color:var(--text)">€ 78.400</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+              <span>Totale da restituire</span><span id="m-total" style="color:var(--gold)">€ 278.400</span>
+            </div>
+          </div>
+          <button class="btn btn-gold" style="width:100%;justify-content:center;margin-top:14px" onclick="alert('Richiesta di consulenza inviata.\nUn consulente dedicato ti contatterà entro 24 ore lavorative.')">
+            Richiedi consulenza →
+          </button>
+        </div>
+
+        <!-- Prodotti -->
+        <div class="card">
+          <div class="section-title">Prodotti disponibili</div>
+          <div class="product-box">
+            <div class="product-box-header"><span class="product-box-title">Mutuo Prima Casa</span><span class="tag tag-gold">Dal 3.20%</span></div>
+            <div class="product-box-desc">Fino all'80% del valore immobile · Durata 5–30 anni · Detraibile al 19%</div>
+          </div>
+          <div class="product-box">
+            <div class="product-box-header"><span class="product-box-title">Mutuo Ristrutturazione</span><span class="tag tag-gold">Dal 3.50%</span></div>
+            <div class="product-box-desc">Fino a € 150.000 · Detraibile fiscalmente · Erogazione in 10gg</div>
+          </div>
+          <div class="product-box">
+            <div class="product-box-header"><span class="product-box-title">Prestito Personale</span><span class="tag tag-gold">Dal 5.90%</span></div>
+            <div class="product-box-desc">Da € 3.000 a € 75.000 · Erogazione in 48h · Nessuna garanzia</div>
+          </div>
+          <div class="product-box">
+            <div class="product-box-header"><span class="product-box-title">Prestito Auto</span><span class="tag tag-gold">Dal 4.80%</span></div>
+            <div class="product-box-desc">Fino a € 100.000 · Durata 12–84 mesi · Nuovo e usato</div>
+          </div>
+          <div class="product-box" style="margin-bottom:0">
+            <div class="product-box-header"><span class="product-box-title">Cessione del Quinto</span><span class="tag tag-gold">Dal 6.20%</span></div>
+            <div class="product-box-desc">Per dipendenti e pensionati · Rimborso diretto in busta paga</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SUPPORTO ─── -->
+    <div class="page" id="page-supporto">
+      <div class="page-header">
+        <div class="page-title">Supporto clienti</div>
+        <div class="page-subtitle">Assistenza dedicata ai clienti Private</div>
+      </div>
+      <div class="grid2">
+        <!-- Chat -->
+        <div class="card" style="display:flex;flex-direction:column;height:500px">
+          <div class="section-title" style="margin-bottom:16px">Chat con LuxAssist</div>
+          <div class="chat-messages" id="chat-msgs">
+            <div class="msg msg-bot">
+              <div class="msg-avatar" style="background:var(--gold);color:var(--dark)">L</div>
+              <div class="msg-bubble">Buongiorno Marco! Sono LuxAssist, il tuo assistente personale LuxBank. Come posso aiutarti oggi?</div>
+            </div>
+            <div class="msg msg-bot">
+              <div class="msg-avatar" style="background:var(--gold);color:var(--dark)">L</div>
+              <div class="msg-bubble">Hai 2 notifiche non lette riguardanti il tuo conto deposito. Vuoi che te le mostri?</div>
+            </div>
+          </div>
+          <div style="margin-top:auto;border-top:1px solid var(--border2);padding-top:12px">
+            <div class="chat-input-row">
+              <input class="form-input" type="text" id="chat-in" placeholder="Scrivi un messaggio..." style="flex:1" onkeydown="if(event.key==='Enter') sendChat()">
+              <button class="btn btn-gold" onclick="sendChat()">→</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+              <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="setMsg('Voglio bloccare la mia carta')">Blocca carta</button>
+              <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="setMsg('Come faccio un bonifico?')">Info bonifici</button>
+              <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="setMsg('Mostrami le mie notifiche')">Notifiche</button>
+              <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="setMsg('Voglio parlare con un consulente')">Consulente</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contatti e notifiche -->
+        <div class="card">
+          <div class="section-title">Contatti &amp; Servizi</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+            <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--dark5);border-radius:8px">
+              <span style="font-size:20px">📞</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">Linea Private dedicata</div>
+                <div style="font-size:12px;color:var(--gold)">+39 02 1234 5678 · 24/7</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--dark5);border-radius:8px">
+              <span style="font-size:20px">📧</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">Email riservata</div>
+                <div style="font-size:12px;color:var(--gold)">private@luxbank.it</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--dark5);border-radius:8px">
+              <span style="font-size:20px">🏛</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">Filiale Torino Private</div>
+                <div style="font-size:12px;color:var(--muted)">Corso Vittorio Emanuele II, 18 · Lun–Ven 9–17</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--dark5);border-radius:8px">
+              <span style="font-size:20px">💬</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">WhatsApp Business</div>
+                <div style="font-size:12px;color:var(--gold)">+39 349 000 1234 · Lun–Sab 8–20</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title" style="font-size:14px;margin-bottom:10px">Notifiche recenti</div>
+          <div class="notif">
+            <span>✦</span>
+            <div>
+              <div style="font-size:12px;font-weight:500;color:var(--gold);margin-bottom:2px">Conto deposito aggiornato</div>
+              <div style="font-size:12px;color:var(--muted)">Il tasso preferenziale 3.8% APY è stato applicato al tuo conto.</div>
+            </div>
+          </div>
+          <div class="notif" style="border-left-color:var(--muted2)">
+            <span style="color:var(--muted2)">◎</span>
+            <div>
+              <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:2px">Avviso sicurezza</div>
+              <div style="font-size:12px;color:var(--muted)">Accesso effettuato da nuovo dispositivo il 3 Mag 2026 alle 14:32.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.main -->
+</div><!-- /.app -->
+
+<script>
+  
+  function showPage(id, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+
+  /* ── BONIFICI ── */
+  function calcFee() {
+    const a = parseFloat(document.getElementById('bonif-amount').value) || 0;
+    const fee = a <= 0 ? 0 : a < 500 ? 0.50 : a < 5000 ? 1.50 : 0;
+    document.getElementById('fee-val').textContent  = '€ ' + fee.toFixed(2);
+    document.getElementById('total-val').textContent = '€ ' + (a + fee).toFixed(2);
+  }
+
+  
+  function updAnni() {
+    document.getElementById('m-anni-label').textContent = document.getElementById('m-anni').value + ' anni';
+  }
+  function updTasso() {
+    document.getElementById('m-tasso-label').textContent = parseFloat(document.getElementById('m-tasso').value).toFixed(2) + '%';
+  }
+
+  /* mutuo*/
+  function calcMutuo() {
+    const P = parseFloat(document.getElementById('m-amount').value) || 0;
+    const n = parseInt(document.getElementById('m-anni').value) * 12;
+    const r = parseFloat(document.getElementById('m-tasso').value) / 100 / 12;
+    let rata = 0;
+    if (r > 0 && n > 0 && P > 0) {
+      rata = P * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    }
+    const totale   = rata * n;
+    const interessi = totale - P;
+    document.getElementById('m-rata').textContent      = '€ ' + Math.round(rata).toLocaleString('it-IT');
+    document.getElementById('m-interests').textContent = '€ ' + Math.round(interessi).toLocaleString('it-IT');
+    document.getElementById('m-total').textContent     = '€ ' + Math.round(totale).toLocaleString('it-IT');
+  }
+
+  /*aiuto  */
+  const botReplies = [
+    "Certo Marco, mi occupo subito della tua richiesta. Un momento...",
+    "Ho preso in carico la tua richiesta. Riceverai una conferma via email entro pochi minuti.",
+    "Per questa operazione ti consiglio di contattare il tuo consulente dedicato al +39 02 1234 5678.",
+    "La tua carta è stata bloccata temporaneamente. Puoi riattivarla in qualsiasi momento dalla sezione Carte.",
+    "Per effettuare un bonifico, vai nella sezione apposita dal menu laterale. Hai bisogno di altro?",
+    "Il saldo aggiornato del tuo conto è € 18.340. Posso aiutarti con altro?",
+    "Ho notato 2 notifiche non lette. Il tasso deposito è stato aggiornato al 3.8% APY. Vuoi maggiori dettagli?"
+  ];
+  let botIdx = 0;
+
+  function sendChat() {
+    const inp = document.getElementById('chat-in');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const msgs = document.getElementById('chat-msgs');
+
+    const userMsg = document.createElement('div');
+    userMsg.className = 'msg msg-user';
+    userMsg.innerHTML = `
+      <div class="msg-avatar" style="background:var(--gold-dark);color:var(--text)">MR</div>
+      <div class="msg-bubble">${escapeHtml(txt)}</div>`;
+    msgs.appendChild(userMsg);
+    inp.value = '';
+    msgs.scrollTop = msgs.scrollHeight;
+
+    setTimeout(() => {
+      const botMsg = document.createElement('div');
+      botMsg.className = 'msg msg-bot';
+      botMsg.innerHTML = `
+        <div class="msg-avatar" style="background:var(--gold);color:var(--dark)">L</div>
+        <div class="msg-bubble">${botReplies[botIdx % botReplies.length]}</div>`;
+      msgs.appendChild(botMsg);
+      botIdx++;
+      msgs.scrollTop = msgs.scrollHeight;
+    }, 700);
+  }
+
+  function setMsg(txt) {
+    document.getElementById('chat-in').value = txt;
+    document.getElementById('chat-in').focus();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+
+  calcMutuo();
+</script>
+</body>
+</html>
